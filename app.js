@@ -48,7 +48,9 @@
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* พื้นที่เต็ม: ใช้งานต่อได้แต่ไม่บันทึก */ } }
   const dkey = d => { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const todayCount = () => S.day[dkey()] || 0;
-  const remainingFree = () => S.pro ? Infinity : Math.max(0, C.freeDaily - todayCount());
+  const FREE = !(C.price > 0);                 // ราคา 0 = ทุกคนใช้ได้ทุกส่วน ไม่มีการปลดล็อก
+  const pro = () => FREE || !!S.pro;
+  const remainingFree = () => pro() ? Infinity : Math.max(0, C.freeDaily - todayCount());
   function streak() {
     let n = 0; const d = new Date();
     if (!S.day[dkey(d)]) d.setDate(d.getDate() - 1);
@@ -181,7 +183,7 @@
     }
     h += `</section>`;
     if (S.mock) h += `<button class="rowbtn" data-a="go" data-to="mockrun"><b>มีข้อสอบจำลองค้างอยู่</b><span>แตะเพื่อทำต่อ</span></button>`;
-    if (!S.pro) h += `<button class="rowbtn" data-a="go" data-to="unlock"><b>รุ่นฟรี: วันนี้ทำได้อีก ${remainingFree()} ข้อ</b><span>ปลดล็อกรุ่นเต็ม ${C.price} บาท จ่ายครั้งเดียว</span></button>`;
+    if (!pro()) h += `<button class="rowbtn" data-a="go" data-to="unlock"><b>รุ่นฟรี: วันนี้ทำได้อีก ${remainingFree()} ข้อ</b><span>ปลดล็อกรุ่นเต็ม ${C.price} บาท จ่ายครั้งเดียว</span></button>`;
     return h;
   }
 
@@ -207,7 +209,7 @@
   function start(mode, arg) {
     const left = remainingFree();
     if (left <= 0) return go('unlock', 'limit');
-    if (mode === 'review' && !S.pro) return go('unlock', 'review');
+    if (mode === 'review' && !pro()) return go('unlock', 'review');
     const len = Math.min(10, left);
     const list = buildSession(mode, arg, len);
     if (!list.length) return toast(mode === 'review' ? 'ยังไม่มีข้อที่เคยทำผิด' : 'หัวข้อนี้ยังไม่มีข้อสอบ');
@@ -264,14 +266,14 @@
       const m = MOCK[k];
       h += `<section class="mockcard"><h2>${m.name} ${m.n} ข้อ ${m.min >= 60 ? (m.min / 60 % 1 ? m.min + ' นาที' : m.min / 60 + ' ชั่วโมง') : m.min + ' นาที'}</h2>
       <p>${k === 'full' ? 'คิดวิเคราะห์ 50 ข้อ ภาษาอังกฤษ 25 ข้อ ข้าราชการที่ดี 25 ข้อ ข้อละ 2 คะแนน รวม 200 คะแนน' : 'คิดวิเคราะห์ 20 ข้อ ภาษาอังกฤษ 10 ข้อ ข้าราชการที่ดี 10 ข้อ สำหรับวันที่มีเวลาไม่ถึงชั่วโมงครึ่ง'}</p>
-      <button class="cta solid" data-a="mockstart" data-kind="${k}">${S.pro ? 'เริ่มจับเวลา' : 'รุ่นเต็มเท่านั้น ดูวิธีปลดล็อก'}</button></section>`;
+      <button class="cta solid" data-a="mockstart" data-kind="${k}">${pro() ? 'เริ่มจับเวลา' : 'รุ่นเต็มเท่านั้น ดูวิธีปลดล็อก'}</button></section>`;
     });
     if (S.last) h += `<button class="rowbtn" data-a="go" data-to="mockresult"><b>ดูผลและเฉลยครั้งล่าสุด</b><span>${esc(S.last.when)}</span></button>`;
     h += `<p class="note">ประกาศ ก.พ. ปี 2570 ระบุคะแนนเต็ม 100, 50 และ 50 คะแนน แต่ไม่ระบุจำนวนข้อ แอปใช้ 50, 25 และ 25 ข้อตามรอบสอบที่ผ่านมา</p>`;
     return h;
   }
   function mockStart(kind) {
-    if (!S.pro) return go('unlock', 'mock');
+    if (!pro()) return go('unlock', 'mock');
     if (S.mock && !confirm('มีชุดที่ทำค้างอยู่ เริ่มชุดใหม่แล้วชุดเดิมจะหายไป ต้องการเริ่มใหม่ใช่ไหม')) return;
     const qs = buildMock(kind);
     S.mock = { kind: kind, start: Date.now(), dur: MOCK[kind].min * 60, qs: qs, ans: qs.map(() => null), i: 0 };
@@ -351,7 +353,7 @@
     let h = `<header class="top"><h1 class="pagetitle">ผลของฉัน</h1></header>`;
     if (!total) return h + `<p class="empty">ยังไม่มีสถิติ เริ่มทำข้อแรกจากหน้าแรกหรือหน้าฝึกรายหัวข้อได้เลย</p><button class="cta solid" data-a="start" data-mode="weak">เริ่มทำ 10 ข้อแรก</button>`;
     h += `<section class="hero flat"><div class="herobody"><p class="countdown">ทำไปแล้วทั้งหมด</p><h1>${total.toLocaleString()} ข้อ ถูก ${Math.round(right / total * 100)}%</h1></div></section>`;
-    h += `<button class="rowbtn" data-a="start" data-mode="review"><b>ทบทวนข้อที่เคยทำผิด ${S.wrong.length} ข้อ</b><span>${S.pro ? 'ทำถูกแล้วข้อนั้นจะหายจากรายการ' : 'เฉพาะรุ่นเต็ม'}</span></button>`;
+    h += `<button class="rowbtn" data-a="start" data-mode="review"><b>ทบทวนข้อที่เคยทำผิด ${S.wrong.length} ข้อ</b><span>${pro() ? 'ทำถูกแล้วข้อนั้นจะหายจากรายการ' : 'เฉพาะรุ่นเต็ม'}</span></button>`;
     SUBJ.forEach(s => {
       const ts = TOPICS.filter(t => t.s === s.id).map(t => ({ t: t, st: S.stat[t.id] })).sort((a, b) => (a.st ? a.st.c / a.st.n : 2) - (b.st ? b.st.c / b.st.n : 2));
       h += `<section class="block"><h2>${subjHead(s)}</h2>`;
@@ -415,9 +417,9 @@
       <p class="note">ปริญญาโทต้องได้วิชาคิดวิเคราะห์ 65% ระดับอื่น 60%</p></section>
     <section class="block"><h2>รอบที่จะสอบ</h2><div class="opts">${C.examDates.map(e => `<button data-a="exam" data-v="${e.id}" class="${S.exam === e.id ? 'on' : ''}">${esc(e.label)}</button>`).join('')}</div>
       <p class="note">วันที่ตามประกาศสำนักงาน ก.พ. ลงวันที่ 27 พ.ย. 2569 กำหนดการอาจเปลี่ยน ตรวจที่ job3.ocsc.go.th</p></section>
-    <section class="block"><h2>รุ่นที่ใช้อยู่</h2><button class="rowbtn" data-a="go" data-to="unlock"><b>${S.pro ? 'รุ่นเต็ม' : 'รุ่นฟรี วันละ ' + C.freeDaily + ' ข้อ'}</b><span>${S.pro ? 'ปลดล็อกแล้วในเครื่องนี้' : 'ดูวิธีปลดล็อก'}</span></button></section>
+    ${FREE ? '' : `<section class="block"><h2>รุ่นที่ใช้อยู่</h2><button class="rowbtn" data-a="go" data-to="unlock"><b>${S.pro ? 'รุ่นเต็ม' : 'รุ่นฟรี วันละ ' + C.freeDaily + ' ข้อ'}</b><span>${S.pro ? 'ปลดล็อกแล้วในเครื่องนี้' : 'ดูวิธีปลดล็อก'}</span></button></section>`}
     <section class="block"><h2>เกี่ยวกับแอป</h2>
-      <p class="about">ติวไว ก.พ. เป็นแอปฝึกทำข้อสอบที่จัดทำโดยเอกชน ไม่ได้เป็นของและไม่ได้เกี่ยวข้องกับสำนักงาน ก.พ. หรือหน่วยงานราชการใด ข้อสอบทุกข้อแต่งขึ้นใหม่เพื่อการฝึก ไม่ใช่ข้อสอบจริง และไม่รับรองว่าจะออกสอบ</p>
+      <p class="about">ติวไว ก.พ. เป็นแอปฝึกทำข้อสอบที่จัดทำโดยเอกชน ไม่ได้เป็นของและไม่ได้เกี่ยวข้องกับสำนักงาน ก.พ. หรือหน่วยงานราชการใด ข้อสอบทุกข้อแต่งขึ้นใหม่เพื่อการฝึก ไม่ใช่ข้อสอบจริง และไม่รับรองว่าจะออกสอบ</p>${FREE ? '<p class="about">ใช้ได้ฟรีทุกส่วน ไม่มีค่าใช้จ่าย ไม่ต้องสมัครสมาชิก</p>' : ''}
       <p class="about">ข้อมูลวิชาที่สอบ คะแนนเต็ม เกณฑ์ผ่าน และวันสอบ มาจากประกาศรับสมัครสอบของสำนักงาน ก.พ. ที่ job3.ocsc.go.th</p>
       <p class="about">สถิติการทำข้อสอบเก็บอยู่ในเครื่องของคุณเท่านั้น แอปไม่ส่งข้อมูลออกไปที่ใด <a href="privacy.html">นโยบายความเป็นส่วนตัว</a></p>
       <button class="cta ghost danger" data-a="reset">ล้างสถิติทั้งหมดในเครื่องนี้</button><p class="note">รุ่น ${esc(C.version)} มีข้อสอบในคลัง ${BANK.length} ข้อ และโจทย์คำนวณที่สุ่มตัวเลขใหม่ทุกครั้ง</p></section>`;
@@ -427,9 +429,10 @@
   const VIEWS = { home: vHome, practice: vPractice, q: vQ, done: vDone, mock: vMock, mockrun: vMockRun, mockresult: vMockResult, stats: vStats, unlock: vUnlock, settings: vSettings };
   const TABS = [['home', 'หน้าแรก', 'home'], ['practice', 'ฝึกรายหัวข้อ', 'list'], ['mock', 'จำลองสอบ', 'clock'], ['stats', 'ผลของฉัน', 'chart']];
   let view = 'home';
-  function go(to, why) { if (to === 'unlock') unlockWhy = why || ''; if (location.hash !== '#/' + to) location.hash = '#/' + to; else render(); }
+  function go(to, why) { if (to === 'unlock') { if (FREE) to = 'home'; unlockWhy = why || ''; } if (location.hash !== '#/' + to) location.hash = '#/' + to; else render(); }
   function render() {
     view = (location.hash.replace('#/', '') || 'home'); if (!VIEWS[view]) view = 'home';
+    if (FREE && view === 'unlock') { location.replace('#/home'); return; }
     clearInterval(tick);
     const html = VIEWS[view]();
     if ((location.hash.replace('#/', '') || 'home') !== view && VIEWS[location.hash.replace('#/', '')]) return;   // มีการเปลี่ยนหน้าระหว่างเรนเดอร์
@@ -462,7 +465,7 @@
     else if (a === 'closesheet') closeSheet();
     else if (a === 'level') { S.level = b.dataset.v; save(); render.keep = true; render(); }
     else if (a === 'exam') { S.exam = b.dataset.v; save(); render.keep = true; render(); }
-    else if (a === 'reset') { if (confirm('ล้างสถิติและประวัติทั้งหมดในเครื่องนี้ใช่ไหม (รุ่นเต็มที่ปลดล็อกแล้วยังอยู่)')) { const keep = { pro: S.pro, code: S.code, level: S.level, exam: S.exam }; Object.keys(S).forEach(k => delete S[k]); Object.assign(S, { day: {}, stat: {}, wrong: [], seen: {}, mock: null, last: null, mocks: [] }, keep); save(); toast('ล้างสถิติแล้ว'); go('home'); } }
+    else if (a === 'reset') { if (confirm('ล้างสถิติและประวัติทั้งหมดในเครื่องนี้ใช่ไหม' + (FREE ? '' : ' (รุ่นเต็มที่ปลดล็อกแล้วยังอยู่)'))) { const keep = { pro: S.pro, code: S.code, level: S.level, exam: S.exam }; Object.keys(S).forEach(k => delete S[k]); Object.assign(S, { day: {}, stat: {}, wrong: [], seen: {}, mock: null, last: null, mocks: [] }, keep); save(); toast('ล้างสถิติแล้ว'); go('home'); } }
     else if (a === 'buy' || a === 'restore') { if (window.TWStore) window.TWStore[a]().then(ok => { if (ok) { S.pro = true; save(); toast('ปลดล็อกรุ่นเต็มแล้ว'); render(); } else toast(a === 'buy' ? 'ยังไม่ได้ซื้อ' : 'ไม่พบรายการซื้อเดิม'); }).catch(() => toast('เชื่อมต่อร้านค้าไม่ได้ ลองใหม่อีกครั้ง')); else toast('การซื้อในแอปยังไม่เปิดใช้'); }
   });
   document.addEventListener('submit', e => { if (e.target.dataset.a === 'code') { e.preventDefault(); tryCode(e.target.code.value); } });
