@@ -1,6 +1,6 @@
 /* ติวไว ก.พ. — เก็บไฟล์แอปไว้ในเครื่องเพื่อเปิดใช้ได้แม้ไม่มีเน็ต
    เปลี่ยนเลข VERSION ทุกครั้งที่อัปเดตแอป เครื่องลูกค้าจะดึงไฟล์ชุดใหม่เอง */
-const VERSION = 'tiwwai-1.0.0';
+const VERSION = 'tiwwai-1.0.1';
 const FILES = ['./', 'index.html', 'styles.css', 'config.js', 'gen.js', 'app.js', 'data/bank.js', 'data/codes.js', 'privacy.html', 'manifest.webmanifest',
   'fonts/looped-thai-400.woff2', 'fonts/looped-latin-400.woff2', 'fonts/looped-thai-600.woff2', 'fonts/looped-latin-600.woff2', 'fonts/sans-thai-700.woff2', 'fonts/sans-latin-700.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png'];

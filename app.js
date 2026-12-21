@@ -379,10 +379,13 @@
       h += `<button class="cta solid" data-a="buy">ซื้อรุ่นเต็ม ${C.price} บาท</button><button class="cta ghost" data-a="restore">เคยซื้อแล้ว กู้คืนการซื้อ</button>`;
     } else {
       const ready = C.lineUrl && C.qrImage;
+      const shop = C.lineName ? ` ชื่อบัญชี ${esc(C.lineName)} (ผู้จัดทำแอปนี้)` : '';
       h += `<section class="block"><h2>วิธีปลดล็อก</h2>`;
-      if (!ready) h += `<p class="empty">ยังไม่เปิดรับชำระเงิน ถ้าคุณมีรหัสปลดล็อกอยู่แล้ว กรอกด้านล่างได้เลย</p>`;
+      if (!C.lineUrl) h += `<p class="empty">ยังไม่เปิดรับชำระเงิน ถ้าคุณมีรหัสปลดล็อกอยู่แล้ว กรอกด้านล่างได้เลย</p>`;
+      else if (!ready) h += `<ol class="steps"><li>เพิ่มเพื่อน LINE ${esc(C.lineId)}${shop} แล้วพิมพ์คำว่า ติวไว<a class="cta solid" href="${esc(C.lineUrl)}" target="_blank" rel="noopener">เปิด LINE</a></li>
+        <li>ร้านจะส่งคิวอาร์พร้อมเพย์ให้ในแชต โอน ${C.price} บาท แล้วส่งสลิปในแชตเดียวกัน</li><li>นำรหัสที่ร้านส่งให้มากรอกด้านล่าง</li></ol>`;
       else h += `<ol class="steps"><li>สแกนจ่าย ${C.price} บาท ด้วยแอปธนาคาร${C.payName ? ` ชื่อบัญชี ${esc(C.payName)}` : ''}<img class="qr" src="${esc(C.qrImage)}" alt="คิวอาร์พร้อมเพย์สำหรับจ่าย ${C.price} บาท"></li>
-        <li>ส่งสลิปทาง LINE ${esc(C.lineId)} แล้วรอรับรหัส<a class="cta solid" href="${esc(C.lineUrl)}" target="_blank" rel="noopener">เปิด LINE ส่งสลิป</a></li><li>นำรหัสที่ได้มากรอกด้านล่าง</li></ol>`;
+        <li>ส่งสลิปทาง LINE ${esc(C.lineId)}${shop} แล้วรอรับรหัส<a class="cta solid" href="${esc(C.lineUrl)}" target="_blank" rel="noopener">เปิด LINE ส่งสลิป</a></li><li>นำรหัสที่ได้มากรอกด้านล่าง</li></ol>`;
       h += `<form class="codeform" data-a="code"><label for="code">รหัสปลดล็อก</label><input id="code" name="code" inputmode="latin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TW-XXXX-XXXX-XXXX"><button class="cta solid" type="submit">ปลดล็อก</button><p class="formmsg" id="codemsg" role="status"></p></form></section>`;
     }
     return h;
